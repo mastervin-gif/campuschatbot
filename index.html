@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusSafe Bot</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #f4f7fc;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 500px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: #4F46E5;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 1.2rem;
+    }
+
+    .chat-window {
+      padding: 15px;
+      height: 300px;
+      overflow-y: auto;
+      background: #F9FAFB;
+    }
+
+    .chat-footer {
+      padding: 10px;
+      background: #fff;
+      border-top: 1px solid #ddd;
+      display: flex;
+    }
+
+    .chat-input {
+      width: 100%;
+      padding: 10px;
+      font-size: 1rem;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      outline: none;
+    }
+
+    .send-btn {
+      background: #4F46E5;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .message {
+      margin: 10px 0;
+    }
+
+    .message.bot {
+      text-align: left;
+    }
+
+    .message.user {
+      text-align: right;
+    }
+
+    .bubble {
+      padding: 10px;
+      border-radius: 10px;
+      background: #e0e0e0;
+      max-width: 80%;
+    }
+
+    .bubble.user {
+      background: #4F46E5;
+      color: white;
+    }
+
+    .bubble.bot {
+      background: #e5e7eb;
+    }
+
+    .suggestion-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .suggestion-button {
+      padding: 5px 10px;
+      background: #4F46E5;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .suggestion-button:active {
+      background: #3B3EC0;
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">
+    <span>CampusSafe Bot</span>
+  </div>
+  <div class="chat-window" id="chat-window">
+    <!-- Messages will go here -->
+  </div>
+  <div class="chat-footer">
+    <input type="text" id="chat-input" class="chat-input" placeholder="Type your message..." autocomplete="off">
+    <button type="submit" class="send-btn" id="send-btn">Send</button>
+  </div>
+</div>
+
+<script>
+  // Variables for handling chat logic
+  const chatWindow = document.getElementById("chat-window");
+  const chatInput = document.getElementById("chat-input");
+  const sendBtn = document.getElementById("send-btn");
+
+  let state = {
+    currentFlow: 'menu',  // Initial flow is the main menu
+    reportDetails: '',     // Store details for incident report
+    username: ''           // Store username (if provided)
+  };
+
+  // Function to handle sending messages
+  function sendMessage(text, sender) {
+    const messageElement = document.createElement("div");
+    messageElement.classList.add("message", sender);
+
+    const bubbleElement = document.createElement("div");
+    bubbleElement.classList.add("bubble", sender);
+    bubbleElement.textContent = text;
+
+    messageElement.appendChild(bubbleElement);
+    chatWindow.appendChild(messageElement);
+    chatWindow.scrollTop = chatWindow.scrollHeight;  // Scroll to the bottom
+  }
+
+  // Function to handle user input and bot responses
+  function handleUserInput(input) {
+    sendMessage(input, "user");
+
+    setTimeout(() => {
+      if (input.toLowerCase().includes("hello")) {
+        sendMessage("Hello! How can I assist you today?", "bot");
+        showMainMenu();
+      } else if (input.toLowerCase().includes("help")) {
+        sendMessage("I can help with online harassment and GBV. What would you like to know?", "bot");
+        showMainMenu();
+      } else {
+        sendMessage("Sorry, I didn't understand that. Please type 'help' for assistance.", "bot");
+      }
+    }, 1000);
+  }
+
+  // Main menu options
+  function showMainMenu() {
+    sendMessage("Here are some options to get started:", "bot");
+    addButton("Learn about your rights", "rights");
+    addButton("Report an issue", "report");
+    addButton("Get help right now", "help");
+    addButton("Contact support services", "contact");
+  }
+
+  // Display buttons for actions
+  function addButton(label, action) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.classList.add("suggestion-button");
+    button.onclick = function () {
+      handleAction(action);
+    };
+    chatWindow.appendChild(button);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+
+  // Handle action based on user selection
+  function handleAction(action) {
+    if (action === "rights") {
+      showLegalRights();
+    } else if (action === "report") {
+      askForUsername();  // Collect username first
+    } else if (action === "help") {
+      showHelpRightNow();
+    } else if (action === "contact") {
+      showSupportServices();
+    }
+  }
+
+  // Function to show legal rights and key legislation
+  function showLegalRights() {
+    sendMessage("Here are the rights and protections available for victims of GBV in Kenya:", "bot");
+
+    const rightsAndProtections = `
+      1. **Constitutional Protection**: Every victim of GBV is entitled to protection against discrimination, the right to safety, and access to justice under the Constitution of Kenya.
+      
+      2. **Sexual Offences Act (2006)**: Provides protection for victims of sexual violence, including the right to report crimes, protection orders, and support through the legal process.
+
+      3. **Domestic Violence Act (2015)**: Focuses on protecting individuals within domestic relationships from physical, emotional, and economic abuse. This law enables victims to obtain protection orders and offers access to health and psychological care.
+
+      4. **Victim Protection Act (2014)**: Aims to protect victims' rights, providing support services, compensation, and confidentiality throughout the legal process.
+      
+      5. **Witness Protection**: Ensures that victims and witnesses are provided with safety during and after the trial process, preventing intimidation or retaliation.
+      
+      Victims are entitled to:
+      - **Protection Orders**: To ensure safety from abusers.
+      - **Medical Care**: Immediate medical care and treatment.
+      - **Psychological Counseling**: To help survivors recover and heal.
+      - **Free Hotline**: Call 1195 for immediate support and to report GBV.
+      
+      You are not alone in this. There are several legal provisions and services in place to support you.
+    `;
+    
+    sendMessage(rightsAndProtections, "bot");
+
+    // Providing more options after legal info
+    addButton("Get more help", "support");
+    addButton("Back to menu", "menu");
+  }
+
+  // Function to show survivor support services
+  function showSupportServices() {
+    sendMessage("Here are some survivor support services available in Kenya:", "bot");
+
+    const supportInfo = `
+      1. **GBV Recovery and Child Protection Centres**: These government-established centres provide a range of services including medical care, legal support, and psychosocial counseling for survivors of gender-based violence.
+      
+      2. **GBV Referral System**: A system that connects survivors with the appropriate services including police, legal aid, health facilities, and counseling.
+      
+      3. **Free Hotline (1195)**: Call this number to report GBV and access immediate help. It's available for survivors and anyone needing assistance with GBV-related issues.
+      
+      4. **Toll-Free Number: 0800 720 565**: Call this toll-free number for immediate support and to be connected to GBV support services.
+      
+      5. **Training for Law Enforcement and Caregivers**: Training has been provided to ensure law enforcement officers and caregivers are equipped to handle GBV cases sensitively and professionally.
+      
+      If you or someone you know is experiencing violence, please don’t hesitate to seek help from these services. You are entitled to support and protection.
+    `;
+    
+    sendMessage(supportInfo, "bot");
+
+    // Providing more options after support information
+    addButton("Back to menu", "menu");
+  }
+
+  // Function to handle "Get help right now"
+  function showHelpRightNow() {
+    sendMessage("If you need immediate help, you can contact the following services:", "bot");
+
+    const helpInfo = `
+      1. **Call the Free Hotline (1195)**: Available for anyone in need of immediate assistance or guidance on GBV-related issues.
+      
+      2. **Toll-Free Number: 0800 720 565**: Call this number to be connected with support services and report GBV-related issues.
+      
+      If you are in danger or need urgent support, please reach out to these services immediately.
+    `;
+    
+    sendMessage(helpInfo, "bot");
+
+    // Providing more options after offering immediate help
+    addButton("Back to menu", "menu");
+  }
+
+  // Collect username before reporting the issue
+  function askForUsername() {
+    sendMessage("Before reporting an incident, please provide a username (you can remain anonymous).", "bot");
+    state.currentFlow = "username";
+  }
+
+  // Handle username input
+  function handleUsername(input) {
+    state.username = input.trim();
+    sendMessage(`Thank you, ${state.username}. You can now report the incident. Please describe the issue you want to report.`, "bot");
+    state.currentFlow = "report";  // Proceed to report
+  }
+
+  // Handle reporting details with username
+  function handleReportDetails(input) {
+    if (state.currentFlow === 'report') {
+      state.reportDetails = input;  // Save the report details
+
+      // Send the report to the backend with username
+      fetch("http://localhost:3000/report-incident", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ description: input, username: state.username }), // Include username
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.message) {
+          sendMessage(data.message, "bot");
+        } else {
+          sendMessage("Sorry, there was an issue reporting your incident. Please try again.", "bot");
+        }
+      })
+      .catch(error => {
+        sendMessage("Error connecting to the server. Please try again later.", "bot");
+      });
+
+      // Acknowledge the report and show the submitted details
+      sendMessage("Thank you for reporting. We have received your issue.", "bot");
+      sendMessage("Here are the details you submitted: " + input, "bot");
+
+      // Return to the main menu
+      state.currentFlow = 'menu';
+      showMainMenu();
+    }
+  }
+
+  // Send button click handler
+  sendBtn.addEventListener("click", () => {
+    const input = chatInput.value.trim();
+    if (input) {
+      if (state.currentFlow === 'username') {
+        handleUsername(input);
+      } else if (state.currentFlow === 'report') {
+        handleReportDetails(input);
+      } else {
+        handleUserInput(input);
+      }
+      chatInput.value = "";  // Clear the input field
+    }
+  });
+
+  // Enter key handler for input field
+  chatInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      sendBtn.click();
+    }
+  });
+
+  // Initial welcome message when the page loads
+  window.addEventListener("load", () => {
+    sendMessage("Hello! I'm CampusSafe Bot. How can I assist you today?", "bot");
+    showMainMenu();
+  });
+</script>
+
+</body>
+</html>
